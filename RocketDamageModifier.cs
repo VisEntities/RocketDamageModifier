@@ -5,15 +5,23 @@
  */
 
 using Newtonsoft.Json;
+using Oxide.Core.Plugins;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Oxide.Plugins
 {
-    [Info("Rocket Damage Modifier", "VisEntities", "1.0.0")]
+    [Info("Rocket Damage Modifier", "VisEntities", "1.1.0")]
     [Description("Control how much damage each rocket type does to players and buildings.")]
     public class RocketDamageModifier : RustPlugin
     {
+        #region 3rd Party Dependencies
+
+        [PluginReference]
+        private readonly Plugin RaidableBases;
+
+        #endregion 3rd Party Dependencies
+
         #region Fields
 
         private static RocketDamageModifier _plugin;
@@ -30,6 +38,9 @@ namespace Oxide.Plugins
 
             [JsonProperty("Only Modify If Fired By Player")]
             public bool OnlyModifyIfFiredByPlayer { get; set; }
+
+            [JsonProperty("Only Apply In Raidable Bases Zones")]
+            public bool OnlyApplyInRaidableBasesZones { get; set; }
 
             [JsonProperty("Rockets")]
             public Dictionary<string, RocketDamageConfig> Rockets { get; set; }
@@ -80,6 +91,9 @@ namespace Oxide.Plugins
             if (string.Compare(_config.Version, "1.0.0") < 0)
                 _config = defaultConfig;
 
+            if (string.Compare(_config.Version, "1.1.0") < 0)
+                _config.OnlyApplyInRaidableBasesZones = defaultConfig.OnlyApplyInRaidableBasesZones;
+
             PrintWarning("Config update complete! Updated from version " + _config.Version + " to " + Version.ToString());
             _config.Version = Version.ToString();
         }
@@ -90,6 +104,7 @@ namespace Oxide.Plugins
             {
                 Version = Version.ToString(),
                 OnlyModifyIfFiredByPlayer = true,
+                OnlyApplyInRaidableBasesZones = false,
                 Rockets = new Dictionary<string, RocketDamageConfig>
                 {
                     ["rocket_basic"] = new RocketDamageConfig
@@ -160,6 +175,15 @@ namespace Oxide.Plugins
             RocketDamageConfig rocketDamage;
             if (!_config.Rockets.TryGetValue(shortName, out rocketDamage) || rocketDamage == null)
                 return;
+
+            if (_config.OnlyApplyInRaidableBasesZones)
+            {
+                if (RaidableBases == null || !RaidableBases.IsLoaded)
+                    return;
+
+                if (!System.Convert.ToBoolean(RaidableBases.Call("EventTerritory", entity.transform.position)))
+                    return;
+            }
 
             float currentTotal = damageInfo.damageTypes.Total();
             if (currentTotal <= 0f)
