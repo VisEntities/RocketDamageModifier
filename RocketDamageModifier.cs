@@ -12,7 +12,7 @@ using UnityEngine;
 namespace Oxide.Plugins
 {
     [Info("Rocket Damage Modifier", "VisEntities", "1.1.0")]
-    [Description("Control how much damage each rocket type does to players and buildings.")]
+    [Description("Fine-tune exactly how much damage each rocket type deals to players versus structures.")]
     public class RocketDamageModifier : RustPlugin
     {
         #region 3rd Party Dependencies
